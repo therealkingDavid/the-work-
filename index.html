@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Protocol Jordan</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#F8F8F6;color:#0A0A0A;font-family:'IBM Plex Mono',monospace}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+input[type=number]{-moz-appearance:textfield}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:#E0E0E0}
+
+/* ── TOPBAR ── */
+#topbar{
+  position:sticky;top:0;z-index:500;
+  background:#fff;
+}
+
+/* Row 1 — brand only */
+#topbar-brand{
+  height:72px;
+  padding:0 28px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid #F3F3F3;
+}
+#brand{display:flex;flex-direction:column;gap:5px}
+#brand-name{
+  font-family:'Clash Display',sans-serif;font-size:26px;
+  font-weight:700;letter-spacing:-0.6px;line-height:1;color:#0A0A0A
+}
+#brand-edition{font-size:8px;color:#CCCCCC;letter-spacing:0.22em}
+#today-chip{
+  display:flex;flex-direction:column;align-items:flex-end;gap:3px
+}
+#today-chip-label{font-size:7px;color:#CCCCCC;letter-spacing:0.15em}
+#today-chip-day{
+  font-family:'Clash Display',sans-serif;
+  font-size:14px;font-weight:700;color:#AAAAAA;letter-spacing:0.03em
+}
+
+/* Row 2 — controls */
+#topbar-controls{
+  height:48px;
+  padding:0 28px;
+  display:flex;align-items:center;justify-content:flex-end;
+  gap:10px;
+  border-bottom:1px solid #EBEBEB;
+}
+
+/* week selector */
+#week-ctrl{display:flex;align-items:center;gap:6px}
+.wbtn{
+  width:28px;height:28px;border:1px solid #E8E8E8;background:#fff;
+  color:#999;font-size:14px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center
+}
+#week-display{font-size:10px;color:#777;letter-spacing:0.12em;min-width:42px;text-align:center}
+
+/* firebase */
+#fb-trigger{
+  display:flex;align-items:center;gap:7px;
+  border:1px solid #E8E8E8;background:#fff;
+  padding:6px 14px;cursor:pointer;height:32px
+}
+#fb-dot{width:6px;height:6px;border-radius:50%;background:#D8D8D8;flex-shrink:0;transition:background .3s,box-shadow .3s}
+#fb-dot.live{background:#16A34A;box-shadow:0 0 0 3px #DCFCE7}
+#fb-dot.connecting{background:#F59E0B;animation:pulse 1s infinite}
+#fb-dot.error{background:#D72638}
+#fb-trigger-label{font-size:8px;color:#AAAAAA;letter-spacing:0.12em;font-family:'IBM Plex Mono',monospace}
+
+/* ── DAY STRIP ── */
+#day-strip{
+  background:#fff;border-bottom:1px solid #EBEBEB;
+  padding:0 24px;display:flex;gap:4px;overflow-x:auto;
+  scrollbar-width:none;height:52px;align-items:center;
+}
+#day-strip::-webkit-scrollbar{display:none}
+.day-chip{
+  flex-shrink:0;border:1px solid #E8E8E8;background:#fff;
+  padding:6px 14px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  transition:background .15s,border-color .15s;
+  min-width:52px;
+}
+.day-chip-short{font-size:9px;letter-spacing:0.1em;color:#AAAAAA;transition:color .15s}
+.day-chip-type{font-size:7px;letter-spacing:0.06em;color:#CCCCCC;transition:color .15s}
+.day-chip.active{background:#0A0A0A;border-color:#0A0A0A}
+.day-chip.active .day-chip-short{color:#fff}
+.day-chip.active .day-chip-type{color:rgba(255,255,255,0.45)}
+.day-chip.rest-day.active{background:#16A34A;border-color:#16A34A}
+
+/* ── VIEW SWITCHER ── */
+#view-switcher{
+  background:#fff;
+  border-bottom:1px solid #EBEBEB;
+}
+/* Row A — the two main view buttons */
+#view-tabs{
+  padding:0 24px;display:flex;gap:2px;align-items:center;height:44px;
+  border-bottom:1px solid #F3F3F3;
+}
+.view-btn{
+  padding:6px 16px;border:1px solid transparent;background:transparent;
+  font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:0.15em;
+  color:#AAAAAA;cursor:pointer;transition:all .15s;
+}
+.view-btn.active{background:#0A0A0A;color:#fff;border-color:#0A0A0A}
+/* Row B — sub-pills, directly under whichever tab is active */
+#sub-pills{
+  padding:0 24px;height:38px;display:flex;align-items:center;gap:4px;
+  overflow-x:auto;scrollbar-width:none;
+}
+#sub-pills::-webkit-scrollbar{display:none}
+.section-pill{
+  flex-shrink:0;
+  padding:5px 14px;border:1px solid #E8E8E8;background:#fff;
+  font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:0.12em;
+  color:#AAAAAA;cursor:pointer;transition:all .15s;
+}
+.section-pill.active{border-color:#0A0A0A;background:#0A0A0A;color:#fff}
+
+/* ── BODY ── */
+#body{display:flex;min-height:calc(100vh - 216px)}
+
+/* ── DAY CONTENT ── */
+#content{flex:1;padding:28px 32px 80px;max-width:740px}
+#day-hero{margin-bottom:24px}
+#day-hero-label{
+  font-family:'Clash Display',sans-serif;font-size:42px;font-weight:700;
+  letter-spacing:-1.5px;color:#0A0A0A;line-height:1;margin-bottom:6px
+}
+#day-hero-sub{font-size:10px;color:#AAAAAA;letter-spacing:0.04em}
+
+/* rest view */
+#rest-card{
+  margin-top:40px;border:1px solid #EBEBEB;background:#fff;
+  padding:48px 32px;text-align:center;
+}
+#rest-icon{font-size:32px;color:#DDDDDD;margin-bottom:20px}
+#rest-title{font-family:'Clash Display',sans-serif;font-size:28px;font-weight:700;letter-spacing:-0.5px;color:#0A0A0A;margin-bottom:12px}
+#rest-body{font-size:10px;color:#AAAAAA;line-height:2.4}
+
+/* sections */
+.section{margin-bottom:32px}
+.section-hd{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:8px;padding-bottom:8px;
+  border-bottom:1px solid #F0F0F0;
+}
+.section-hd-num{font-size:8px;color:#DADADA;letter-spacing:0.05em}
+.section-hd-name{font-size:9px;color:#999;letter-spacing:0.18em}
+.section-note{font-size:9px;color:#C0C0C0;margin-bottom:10px;letter-spacing:0.02em}
+
+/* exercise card */
+.ex-card{
+  background:#fff;border:1px solid #EBEBEB;
+  padding:16px 18px;margin-bottom:8px;
+}
+.ex-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.ex-name{font-family:'Clash Display',sans-serif;font-size:15px;font-weight:600;color:#0A0A0A;letter-spacing:-0.1px;line-height:1.2;margin-bottom:5px}
+.ex-tags{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.tag-weight{
+  font-size:8px;letter-spacing:0.08em;color:#777;
+  border:1px solid #E8E8E8;padding:2px 8px;background:#FAFAFA
+}
+.ex-meta{font-size:8px;color:#C0C0C0;letter-spacing:0.02em;margin-top:5px}
+.ex-vol{text-align:right;padding-left:12px;flex-shrink:0}
+.ex-vol-lbl{font-size:7px;color:#CCCCCC;letter-spacing:0.1em;margin-bottom:2px}
+.ex-vol-num{
+  font-family:'Clash Display',sans-serif;font-size:30px;
+  font-weight:700;letter-spacing:-1px;line-height:1;color:#E8E8E8;
+  transition:color .2s
+}
+.ex-sets{display:flex;gap:6px;flex-wrap:wrap}
+.set-cell{display:flex;flex-direction:column;align-items:center;gap:3px}
+.set-lbl{font-size:7px;color:#CCCCCC;letter-spacing:0.08em}
+.set-wrap{position:relative}
+.set-inp{
+  width:50px;height:50px;text-align:center;
+  font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;
+  border:1.5px solid #E8E8E8;color:#CCCCCC;background:#fff;outline:none;
+  transition:border .15s,color .15s,background .15s;
+}
+.set-inp.done{border-color:#1A1A1A;color:#0A0A0A}
+.set-inp.pr{border-color:var(--ac);color:var(--ac);background:color-mix(in srgb,var(--ac) 5%,white)}
+.pr-badge{
+  display:none;position:absolute;top:-7px;right:-5px;
+  font-size:7px;padding:2px 4px;line-height:1.3;
+  color:#fff;background:var(--ac);letter-spacing:0.05em
+}
+.set-delta{font-size:7px;color:#CCCCCC;min-height:11px}
+
+/* ── PROGRESS ── */
+#progress{display:none;padding:28px 32px 80px;max-width:780px}
+.prog-hd{font-size:9px;color:#AAAAAA;letter-spacing:0.2em;margin-bottom:20px}
+#vol-bars{display:flex;gap:10px;align-items:flex-end;height:120px;margin-bottom:48px}
+.vbar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px}
+.vbar-val{font-size:8px;min-height:13px}
+.vbar-inner{width:100%;display:flex;align-items:flex-end}
+.vbar{width:100%;background:#F0F0F0;transition:height .4s ease}
+.vbar-day{font-size:8px;color:#CCCCCC;letter-spacing:0.06em}
+.prog-row{
+  display:grid;grid-template-columns:62px 1fr auto;
+  gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid #F5F5F5
+}
+.prog-tag{font-size:8px;padding:3px 7px;letter-spacing:0.08em;border:1px solid;white-space:nowrap}
+.prog-name{font-family:'Clash Display',sans-serif;font-size:13px;font-weight:600;color:#0A0A0A;margin-bottom:4px}
+.prog-sets{display:flex;gap:8px}
+.prog-set{font-size:10px}
+.prog-total-lbl{font-size:7px;color:#CCCCCC;letter-spacing:0.1em;text-align:right;margin-bottom:2px}
+.prog-total{font-family:'Clash Display',sans-serif;font-size:26px;font-weight:700;letter-spacing:-0.5px;line-height:1;text-align:right}
+#triggers{border:1px solid #EBEBEB;margin-top:32px}
+.trigger-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:13px 18px;border-bottom:1px solid #F5F5F5}
+.trigger-row:last-child{border-bottom:none}
+.trigger-row:nth-child(even){background:#FAFAFA}
+.trig{font-size:9px;color:#666;line-height:1.6}
+.trig-action{font-size:9px;color:#D72638;line-height:1.6}
+
+/* ── FIREBASE MODAL ── */
+#fb-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,0.3);z-index:9000;
+  align-items:center;justify-content:center;
+  backdrop-filter:blur(3px)
+}
+#fb-overlay.open{display:flex}
+#fb-modal{
+  background:#fff;width:min(480px,95vw);padding:36px;
+  border:1px solid #E8E8E8;box-shadow:0 24px 64px rgba(0,0,0,0.12)
+}
+#fb-modal-title{font-family:'Clash Display',sans-serif;font-size:22px;font-weight:700;letter-spacing:-0.3px;margin-bottom:4px}
+#fb-modal-sub{font-size:9px;color:#AAAAAA;letter-spacing:0.05em;margin-bottom:24px}
+.fb-field{margin-bottom:11px}
+.fb-lbl{display:block;font-size:8px;color:#AAAAAA;letter-spacing:0.12em;margin-bottom:4px}
+.fb-inp{
+  width:100%;border:1px solid #E8E8E8;padding:8px 11px;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;color:#0A0A0A;
+  background:#FAFAFA;outline:none;transition:border .15s
+}
+.fb-inp:focus{border-color:#0A0A0A;background:#fff}
+#fb-actions{display:flex;gap:8px;margin-top:24px}
+#fb-save{flex:1;background:#0A0A0A;color:#fff;border:none;padding:12px;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:0.15em;cursor:pointer}
+#fb-cancel{flex:1;background:#fff;color:#AAAAAA;border:1px solid #E8E8E8;padding:12px;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:0.15em;cursor:pointer}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.anim{animation:fadeUp .2s ease both}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div id="topbar">
+
+  <!-- Row 1: brand + date -->
+  <div id="topbar-brand">
+    <div id="brand">
+      <div id="brand-name">Protocol Jordan</div>
+      <div id="brand-edition">FAILURE EDITION · V3</div>
+    </div>
+    <div id="today-chip">
+      <span id="today-chip-label">TODAY</span>
+      <span id="today-chip-day">—</span>
+    </div>
+  </div>
+
+  <!-- Row 2: controls -->
+  <div id="topbar-controls">
+    <div id="week-ctrl">
+      <button class="wbtn" id="wprev">‹</button>
+      <span id="week-display">WK 1</span>
+      <button class="wbtn" id="wnext">›</button>
+    </div>
+    <button id="fb-trigger">
+      <div id="fb-dot"></div>
+      <span id="fb-trigger-label">FIREBASE</span>
+    </button>
+  </div>
+
+</div>
+
+<!-- DAY STRIP -->
+<div id="day-strip"></div>
+
+<!-- VIEW SWITCHER -->
+<div id="view-switcher">
+  <div id="view-tabs">
+    <button class="view-btn active" data-view="log">WORKOUT LOG</button>
+    <button class="view-btn" data-view="progress">PROGRESS</button>
+  </div>
+  <div id="sub-pills"></div>
+</div>
+
+<!-- BODY -->
+<div id="body">
+  <div id="content"></div>
+</div>
+<div id="progress"></div>
+
+<!-- FIREBASE MODAL -->
+<div id="fb-overlay">
+  <div id="fb-modal">
+    <div id="fb-modal-title">Firebase Sync</div>
+    <div id="fb-modal-sub">Realtime sync across all your devices</div>
+    <div id="fb-fields"></div>
+    <div id="fb-actions">
+      <button id="fb-save">SAVE + CONNECT</button>
+      <button id="fb-cancel">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ DATA ══════════════════════════════════════════════════════════════════════
+const W = {
+  ohp:"27kg", bbr:"27kg", rdl:"27kg", sqt:"27kg", bbc:"27kg", bsh:"27kg",
+  dlr:"5–7.5kg", lrf:"5–7.5kg", rdf:"5–7.5kg", rdfs:"5–7.5kg",
+  dte:"10kg", tef:"10kg", dbo:"10kg", arn:"10kg",
+  dsr:"10kg", drs:"10kg", rrw:"10kg",
+  hct:"10kg", hcs:"10kg", dcs:"10kg", fcy:"10kg",
+  bss:"BW / 5kg", cfr:"BW",
+};
+
+const PROGRAM = {
+  MONDAY:{
+    label:"PUSH",sub:"Chest · Shoulders · Triceps",
+    sections:[
+      {id:"s1",label:"OPENER",exercises:[
+        {id:"wpu",name:"Wide Grip Pushup",  sets:2,weight:"BW"},
+        {id:"spu",name:"Pushup · 70/30",    sets:2,weight:"BW",meta:"70% partial range · final 30% full lockout"},
+      ]},
+      {id:"s2",label:"MAIN",exercises:[
+        {id:"ohp",name:"Barbell OHP",           sets:4,weight:W.ohp,meta:"3s down · explode up · 3–4 min rest"},
+        {id:"dlr",name:"DB Lateral Raise",       sets:4,weight:W.dlr,meta:"2s up · 2s down · 90s–2 min"},
+        {id:"dte",name:"DB Tricep OH Extension", sets:4,weight:W.dte,meta:"Full stretch at bottom · 90s–2 min"},
+      ]},
+      {id:"s3",label:"CLOSER",note:"90s–2 min between sets",exercises:[
+        {id:"cp1",name:"Pushup · 70/30 — beat opener",sets:1,weight:"BW",meta:"70% partial · 30% full"},
+      ]},
+    ],
+  },
+  TUESDAY:{
+    label:"PULL",sub:"Back · Biceps · Rear Delts",
+    sections:[
+      {id:"s1",label:"OPENER",note:"90s–2 min rest after",exercises:[
+        {id:"op",name:"Pushup · 70/30",sets:1,weight:"BW",meta:"70% partial range · final 30% full lockout"},
+      ]},
+      {id:"s2",label:"MAIN",exercises:[
+        {id:"bbr",name:"Barbell Bent Over Row",  sets:5,weight:W.bbr,meta:"45° hinge · bar to lower chest · 3–4 min"},
+        {id:"dsr",name:"DB Single Arm Row",      sets:4,weight:W.dsr,meta:"Full stretch at bottom · 2–3 min"},
+        {id:"rdf",name:"Bent Over Rear Delt Fly",sets:4,weight:W.rdf,meta:"Hinge 90° · arms wide · 90s–2 min"},
+        {id:"bbc",name:"Barbell Curl",           sets:4,weight:W.bbc,meta:"Dead hang · no swing · 2–3 min"},
+        {id:"hct",name:"DB Hammer Curl",         sets:3,weight:W.hct,meta:"Immediately after barbell curl · 90s"},
+        {id:"bsh",name:"Barbell Shrug",          sets:3,weight:W.bsh,meta:"2s hold at top · 90s–2 min"},
+      ]},
+      {id:"s3",label:"CORE",note:"60s between exercises",exercises:[
+        {id:"lgr",name:"Leg Raises",        sets:3,weight:"BW",meta:"Full extension · slow descent"},
+        {id:"mct",name:"Mountain Climbers", sets:3,weight:"BW",meta:"40 reps each side · controlled drive · hips level · 60s rest"},
+        {id:"plt",name:"Plank",             sets:3,weight:"BW",meta:"45s hold · 15s rest between rounds · mild-moderate effort"},
+      ]},
+      {id:"s4",label:"CLOSER",note:"90s–2 min rest after",exercises:[
+        {id:"cl",name:"Pushup · 70/30",sets:1,weight:"BW",meta:"70% partial · 30% full · to failure"},
+      ]},
+    ],
+  },
+  WEDNESDAY:{label:"REST",sub:"Mid-week recovery",isRest:true,sections:[]},
+  THURSDAY:{
+    label:"LEGS",sub:"Posterior Chain",
+    sections:[
+      {id:"s1",label:"MAIN",exercises:[
+        {id:"sqt",name:"Barbell Squat",        sets:5,weight:W.sqt,meta:"3s down · explode up · 3–4 min"},
+        {id:"rdl",name:"Barbell RDL",           sets:4,weight:W.rdl,meta:"3s descent · feel hamstring · 3–4 min"},
+        {id:"bss",name:"Bulgarian Split Squat", sets:4,weight:W.bss,meta:"2 min between legs · 3 min between sets"},
+        {id:"cfr",name:"Calf Raise",            sets:5,weight:W.cfr,meta:"2s hold at top · full range · 90s"},
+      ]},
+
+    ],
+  },
+  FRIDAY:{
+    label:"PUSH",sub:"DB Focus · Different Angles",
+    sections:[
+      {id:"s1",label:"OPENER",exercises:[
+        {id:"wpf",name:"Wide Grip Pushup (beat Mon)", sets:2,weight:"BW"},
+        {id:"arf",name:"Pushup · 70/30",              sets:2,weight:"BW",meta:"70% partial range · final 30% full lockout"},
+      ]},
+      {id:"s2",label:"MAIN",exercises:[
+        {id:"dbo",name:"DB OHP Seated",         sets:4,weight:W.dbo,meta:"4s down · 1s pause · explode · 2–3 min"},
+        {id:"arn",name:"DB Arnold Press",        sets:3,weight:W.arn,meta:"Controlled rotation throughout · 2–3 min"},
+        {id:"lrf",name:"DB Lateral Raise",       sets:4,weight:W.lrf,meta:"2s up · 2s down · 90s–2 min"},
+        {id:"tef",name:"DB Tricep OH Extension", sets:3,weight:W.tef,meta:"Full stretch at bottom · 90s–2 min"},
+      ]},
+      {id:"s3",label:"CLOSER",note:"90s–2 min between sets",exercises:[
+        {id:"csf",name:"Pushup · 70/30 — max effort",sets:1,weight:"BW",meta:"70% partial · 30% full · grind to failure"},
+      ]},
+    ],
+  },
+  SATURDAY:{
+    label:"PULL",sub:"DB Focus · Different Angles",
+    sections:[
+      {id:"s1",label:"OPENER",note:"90s–2 min rest after",exercises:[
+        {id:"ops",name:"Pushup · 70/30",sets:1,weight:"BW",meta:"70% partial range · final 30% full lockout"},
+      ]},
+      {id:"s2",label:"MAIN",exercises:[
+        {id:"drs", name:"DB Single Arm Row (beat Tue)",sets:5,weight:W.drs, meta:"Full stretch · 2–3 min"},
+        {id:"rrw", name:"DB Renegade Row",             sets:3,weight:W.rrw, meta:"Plank must stay solid · 2–3 min"},
+        {id:"rdfs",name:"Bent Over Rear Delt Fly",     sets:4,weight:W.rdfs,meta:"Standing hinge · beat Tue · 90s–2 min"},
+        {id:"dcs", name:"DB Curl",                     sets:4,weight:W.dcs, meta:"Strict supination at top · 2–3 min"},
+        {id:"hcs", name:"DB Hammer Curl",              sets:3,weight:W.hcs, meta:"Immediately after curl · 90s"},
+      ]},
+      {id:"s3",label:"CORE",note:"60s between exercises · beat Tuesday",exercises:[
+        {id:"lgrs",name:"Leg Raises",        sets:3,weight:"BW",meta:"Full extension · slow descent"},
+        {id:"mcts",name:"Mountain Climbers", sets:3,weight:"BW",meta:"40 reps each side · controlled drive · hips level · 60s rest"},
+        {id:"plts",name:"Plank",             sets:3,weight:"BW",meta:"45s hold · 15s rest between rounds · mild-moderate effort"},
+      ]},
+      {id:"s4",label:"CLOSER",note:"90s–2 min rest after",exercises:[
+        {id:"cls",name:"Pushup · 70/30 — max effort",sets:1,weight:"BW",meta:"70% partial · 30% full · grind to failure"},
+      ]},
+    ],
+  },
+  SUNDAY:{label:"REST",sub:"Non-negotiable recovery",isRest:true,sections:[]},
+};
+
+const DAYS=["SUN","MON","TUE","WED","THU","FRI","SAT"];
+const DAY_FULL=["SUNDAY","MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"];
+const ACCENT={PUSH:"#D72638",PULL:"#1A56E8",LEGS:"#7C3AED",REST:"#16A34A"};
+const MILESTONES=[
+  ["OHP / Squat failure > 40 reps","Weight too light — add plates"],
+  ["Curl / extension > 25 reps","DBs too light — go up 2.5kg"],
+  ["Lateral raise / rear delt > 30 reps","Move from 5kg → 7.5kg"],
+  ["Same numbers 3 weeks running","Change tempo · shorten rest · add load"],
+  ["Can't reach bottom of rep target","↑ rest · check form · reduce sets"],
+];
+
+// ══ STATE ═════════════════════════════════════════════════════════════════════
+const todayJsDay = new Date().getDay();
+const todayIdx = todayJsDay; // 0=Sun..6=Sat matches new DAYS order
+
+let S = {
+  day: todayIdx,
+  week: parseInt(localStorage.getItem("pj_week")||"1"),
+  view: "log",   // log | progress
+  section: null, // null = all
+};
+
+// ══ STORAGE ═══════════════════════════════════════════════════════════════════
+function lk(day,exId,si){ return `pj_W${S.week}_${day}_${exId}_${si}`; }
+function getLog(day,exId,ns){ return Array.from({length:ns},(_,i)=>parseInt(localStorage.getItem(lk(day,exId,i)))||0); }
+function getPrev(day,exId,ns){
+  if(S.week<=1) return null;
+  return Array.from({length:ns},(_,i)=>parseInt(localStorage.getItem(`pj_W${S.week-1}_${day}_${exId}_${i}`))||0);
+}
+function saveLog(day,exId,si,val){
+  localStorage.setItem(lk(day,exId,si),val);
+  scheduleFbSync();
+}
+
+// ══ RENDER ════════════════════════════════════════════════════════════════════
+function ac(){ return ACCENT[PROGRAM[DAY_FULL[S.day]].label]||"#0A0A0A"; }
+
+function boot(){
+  renderToday();
+  renderDayStrip();
+  renderViewSwitcher();
+  renderBody();
+  document.getElementById("week-display").textContent="WK "+S.week;
+}
+
+// Today chip — real date, never changes
+function renderToday(){
+  const now=new Date();
+  const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  document.getElementById("today-chip-day").textContent=
+    days[now.getDay()]+" "+now.getDate()+" "+months[now.getMonth()];
+}
+
+// Day strip — pill chips
+function renderDayStrip(){
+  const strip=document.getElementById("day-strip");
+  strip.innerHTML="";
+  DAYS.forEach((d,i)=>{
+    const dd=PROGRAM[DAY_FULL[i]];
+    const isActive=i===S.day;
+    const chip=document.createElement("button");
+    chip.className="day-chip"+(isActive?" active":"")+(dd.isRest?" rest-day":"");
+    if(isActive&&!dd.isRest) chip.style.background=ACCENT[dd.label],chip.style.borderColor=ACCENT[dd.label];
+    chip.innerHTML=`
+      <span class="day-chip-short">${d}</span>
+      <span class="day-chip-type">${dd.isRest?"REST":dd.label.slice(0,4)}</span>
+    `;
+    chip.onclick=()=>{ S.day=i; S.section=null; renderDayStrip(); renderViewSwitcher(); renderBody(); };
+    strip.appendChild(chip);
+  });
+}
+
+// View switcher row — LOG / PROGRESS + section pills
+function renderViewSwitcher(){
+  const dd = PROGRAM[DAY_FULL[S.day]];
+  const vs = document.getElementById("view-switcher");
+
+  // On rest days — hide the whole switcher
+  if(dd.isRest){
+    vs.style.display = "none";
+    S.view = "log";
+    return;
+  }
+  vs.style.display = "block";
+
+  // Active state on main tab buttons
+  document.querySelectorAll(".view-btn").forEach(btn=>{
+    btn.classList.toggle("active", btn.dataset.view===S.view);
+  });
+
+  // Sub-pills — directly under the active tab
+  const pills = document.getElementById("sub-pills");
+  pills.innerHTML = "";
+
+  if(S.view==="log"){
+    // ALL + section pills under WORKOUT LOG
+    const all = document.createElement("button");
+    all.className = "section-pill" + (S.section===null?" active":"");
+    all.textContent = "ALL";
+    all.onclick = ()=>{ S.section=null; renderViewSwitcher(); renderBody(); };
+    pills.appendChild(all);
+    dd.sections.forEach(sec=>{
+      const pill = document.createElement("button");
+      pill.className = "section-pill" + (S.section===sec.id?" active":"");
+      pill.textContent = sec.label;
+      pill.onclick = ()=>{ S.section=sec.id; renderViewSwitcher(); renderBody(); };
+      pills.appendChild(pill);
+    });
+  } else {
+    // VOLUME / SET LOG / TRIGGERS under PROGRESS
+    ["VOLUME","SET LOG","TRIGGERS"].forEach(label=>{
+      const pill = document.createElement("button");
+      const progSub = S.section||"VOLUME";
+      pill.className = "section-pill" + (progSub===label?" active":"");
+      pill.textContent = label;
+      pill.onclick = ()=>{ S.section=label; renderViewSwitcher(); renderBody(); };
+      pills.appendChild(pill);
+    });
+  }
+}
+
+// Body
+function renderBody(){
+  const content=document.getElementById("content");
+  const prog=document.getElementById("progress");
+  const body=document.getElementById("body");
+  if(S.view==="log"){
+    body.style.display="flex";
+    prog.style.display="none";
+    renderLog(content);
+  } else {
+    body.style.display="none";
+    prog.style.display="block";
+    renderProgress(prog);
+  }
+}
+
+// ── LOG ───────────────────────────────────────────────────────────────────────
+function renderLog(el){
+  const dayFull=DAY_FULL[S.day];
+  const dd=PROGRAM[dayFull];
+  const color=ac();
+
+  let html=`
+    <div id="day-hero">
+      <div id="day-hero-label">${dd.label}</div>
+      <div id="day-hero-sub">${dd.sub}</div>
+    </div>
+  `;
+
+  if(dd.isRest){
+    html+=`
+      <div id="rest-card">
+        <div id="rest-icon">◎</div>
+        <div id="rest-title">Full Rest</div>
+        <div id="rest-body">Non-negotiable. Muscle grows here.<br>Eat your protein. Sleep well.<br>Let the adaptation happen.</div>
+      </div>`;
+  } else {
+    const secs=S.section ? dd.sections.filter(s=>s.id===S.section) : dd.sections;
+    secs.forEach((sec,si)=>{
+      const idx=dd.sections.indexOf(sec);
+      html+=`
+        <div class="section anim" style="animation-delay:${si*.06}s">
+          <div class="section-hd">
+            <span class="section-hd-num">${String(idx+1).padStart(2,"0")}</span>
+            <span class="section-hd-name">${sec.label}</span>
+          </div>
+          ${sec.note?`<div class="section-note">${sec.note}</div>`:""}
+          ${sec.exercises.map(ex=>exCard(ex,dayFull,color)).join("")}
+        </div>`;
+    });
+  }
+  el.innerHTML=html;
+  attachInputs(dayFull,color);
+}
+
+function exCard(ex,dayFull,color){
+  const logs=getLog(dayFull,ex.id,ex.sets);
+  const prev=getPrev(dayFull,ex.id,ex.sets);
+  const vol=logs.reduce((a,b)=>a+b,0);
+
+  let setsHtml="";
+  for(let i=0;i<ex.sets;i++){
+    const v=logs[i]||0, p=prev?prev[i]||0:0;
+    const isPR=v>0&&p>0&&v>p;
+    const isDone=v>0;
+    const delta=v>0&&p>0?v-p:null;
+    let dStr="",dColor="#CCCCCC";
+    if(delta!==null){ dStr=delta>0?`+${delta}`:delta<0?`${delta}`:`=${p}`; dColor=delta>0?color:delta<0?"#D72638":"#CCCCCC"; }
+    else if(p>0){ dStr=`/${p}`; }
+
+    setsHtml+=`
+      <div class="set-cell">
+        <span class="set-lbl">S${i+1}</span>
+        <div class="set-wrap">
+          <input type="number" min="0" class="set-inp${isDone?(isPR?" pr":" done"):""}"
+            style="--ac:${color}"
+            placeholder="—" value="${v||""}"
+            data-day="${dayFull}" data-exid="${ex.id}" data-si="${i}"/>
+          ${isPR?`<div class="pr-badge" style="display:block;background:${color}">PR</div>`:""}
+        </div>
+        <span class="set-delta" style="color:${dColor}">${dStr||"–"}</span>
+      </div>`;
+  }
+
+  return `
+    <div class="ex-card">
+      <div class="ex-card-top">
+        <div>
+          <div class="ex-name">${ex.name}</div>
+          <div class="ex-tags">
+            <span class="tag-weight">⚖ ${ex.weight}</span>
+          </div>
+          ${ex.meta?`<div class="ex-meta">${ex.meta}</div>`:""}
+        </div>
+        <div class="ex-vol">
+          <div class="ex-vol-lbl">VOL</div>
+          <div class="ex-vol-num" style="color:${vol>0?color:"#E8E8E8"}">${vol||"—"}</div>
+        </div>
+      </div>
+      <div class="ex-sets">${setsHtml}</div>
+    </div>`;
+}
+
+function attachInputs(dayFull,color){
+  document.querySelectorAll(".set-inp").forEach(inp=>{
+    inp.addEventListener("input",function(){
+      const val=parseInt(this.value)||0;
+      saveLog(this.dataset.day,this.dataset.exid,parseInt(this.dataset.si),val);
+      // style
+      this.className="set-inp"+(val>0?" done":"");
+      this.style.setProperty("--ac",color);
+      // vol
+      const card=this.closest(".ex-card");
+      const all=[...card.querySelectorAll(".set-inp")];
+      const total=all.reduce((a,i)=>a+(parseInt(i.value)||0),0);
+      const vEl=card.querySelector(".ex-vol-num");
+      vEl.textContent=total||"—";
+      vEl.style.color=total>0?color:"#E8E8E8";
+    });
+  });
+}
+
+// ── PROGRESS ──────────────────────────────────────────────────────────────────
+function renderProgress(el){
+  const sub=S.section||"VOLUME";
+  let html=`<div class="prog-hd">WEEK ${S.week}</div>`;
+
+  if(sub==="VOLUME"){
+    const vols=DAY_FULL.filter(d=>!PROGRAM[d].isRest).map(d=>{
+      const tot=PROGRAM[d].sections.flatMap(s=>s.exercises).reduce((a,ex)=>a+getLog(d,ex.id,ex.sets).reduce((x,y)=>x+y,0),0);
+      return{d,tot,color:ACCENT[PROGRAM[d].label]||"#0A0A0A"};
+    });
+    const mx=Math.max(...vols.map(v=>v.tot),1);
+    html+=`<div id="vol-bars">`;
+    vols.forEach(({d,tot,color})=>{
+      const h=tot?Math.max(6,(tot/mx)*104):4;
+      html+=`
+        <div class="vbar-wrap">
+          <div class="vbar-val" style="color:${tot>0?color:"#D8D8D8"}">${tot||""}</div>
+          <div class="vbar-inner" style="flex:1"><div class="vbar" style="height:${h}px;background:${tot>0?color:"#F0F0F0"}"></div></div>
+          <div class="vbar-day">${d.slice(0,3)}</div>
+        </div>`;
+    });
+    html+=`</div>`;
+
+  } else if(sub==="SET LOG"){
+    let rows="",has=false;
+    DAY_FULL.filter(d=>!PROGRAM[d].isRest).forEach(d=>{
+      const color=ACCENT[PROGRAM[d].label]||"#0A0A0A";
+      PROGRAM[d].sections.forEach(sec=>sec.exercises.forEach(ex=>{
+        const ls=getLog(d,ex.id,ex.sets);
+        if(!ls.some(v=>v>0)) return;
+        has=true;
+        const vol=ls.reduce((a,b)=>a+b,0);
+        rows+=`
+          <div class="prog-row">
+            <span class="prog-tag" style="color:#0A0A0A;border-color:#E8E8E8">${d.slice(0,3)}</span>
+            <div>
+              <div class="prog-name">${ex.name}</div>
+              <div class="prog-sets">${ls.map(v=>`<span class="prog-set" style="color:${v>0?color:"#E0E0E0"};font-weight:${v>0?500:400}">${v||"—"}</span>`).join("")}</div>
+            </div>
+            <div>
+              <div class="prog-total-lbl">TOTAL</div>
+              <div class="prog-total" style="color:${color}">${vol}</div>
+            </div>
+          </div>`;
+      }));
+    });
+    html+=has?rows:`<div style="text-align:center;padding:60px 0;font-size:10px;color:#CCCCCC;letter-spacing:0.1em">NO DATA FOR WEEK ${S.week}</div>`;
+
+  } else {
+    html+=`<div id="triggers">`;
+    MILESTONES.forEach(([t,a])=>{
+      html+=`<div class="trigger-row"><span class="trig">${t}</span><span class="trig-action">${a}</span></div>`;
+    });
+    html+=`</div>`;
+  }
+  el.innerHTML=html;
+}
+
+// ══ EVENTS ════════════════════════════════════════════════════════════════════
+document.querySelectorAll(".view-btn").forEach(btn=>{
+  btn.addEventListener("click",function(){
+    S.view=this.dataset.view;
+    S.section=null;
+    renderViewSwitcher();
+    renderBody();
+  });
+});
+
+document.getElementById("wprev").onclick=()=>{
+  if(S.week>1){ S.week--; localStorage.setItem("pj_week",S.week); document.getElementById("week-display").textContent="WK "+S.week; renderBody(); }
+};
+document.getElementById("wnext").onclick=()=>{
+  S.week++; localStorage.setItem("pj_week",S.week); document.getElementById("week-display").textContent="WK "+S.week; renderBody();
+};
+
+// ══ FIREBASE ══════════════════════════════════════════════════════════════════
+const FB_FIELDS=["apiKey","authDomain","projectId","storageBucket","messagingSenderId","appId"];
+const fbFieldsEl=document.getElementById("fb-fields");
+const savedFbCfg=JSON.parse(localStorage.getItem("pj_fb")||"{}");
+FB_FIELDS.forEach(f=>{
+  fbFieldsEl.innerHTML+=`
+    <div class="fb-field">
+      <label class="fb-lbl">${f.replace(/([A-Z])/g," $1").toUpperCase()}</label>
+      <input class="fb-inp" id="fb_${f}" placeholder="${f}" value="${savedFbCfg[f]||""}"/>
+    </div>`;
+});
+
+document.getElementById("fb-trigger").onclick=()=>document.getElementById("fb-overlay").classList.add("open");
+document.getElementById("fb-cancel").onclick=()=>document.getElementById("fb-overlay").classList.remove("open");
+document.getElementById("fb-overlay").onclick=e=>{ if(e.target===e.currentTarget) e.currentTarget.classList.remove("open"); };
+
+document.getElementById("fb-save").onclick=()=>{
+  const cfg={};
+  FB_FIELDS.forEach(f=>cfg[f]=document.getElementById("fb_"+f).value.trim());
+  if(!cfg.apiKey) return;
+  localStorage.setItem("pj_fb",JSON.stringify(cfg));
+  document.getElementById("fb-overlay").classList.remove("open");
+  initFb(cfg);
+};
+
+let fbWrite=null,fbDebounce=null;
+function scheduleFbSync(){ if(fbWrite){ clearTimeout(fbDebounce); fbDebounce=setTimeout(fbWrite,1500); } }
+
+function setFbStatus(s){
+  const dot=document.getElementById("fb-dot");
+  const lbl=document.getElementById("fb-trigger-label");
+  dot.className=s==="off"?"":s;
+  lbl.textContent={off:"FIREBASE",connecting:"LINKING...",live:"LIVE SYNC",error:"ERROR"}[s];
+}
+
+async function initFb(cfg){
+  setFbStatus("connecting");
+  try{
+    const [{initializeApp,getApps},{getDatabase,ref,set,onValue}]=await Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js"),
+    ]);
+    const app=getApps().length?getApps()[0]:initializeApp(cfg);
+    const db=getDatabase(app);
+    const r=ref(db,"pj/logs");
+    onValue(r,snap=>{
+      const data=snap.val();
+      if(data) Object.entries(data).forEach(([k,v])=>localStorage.setItem(k,v));
+      renderBody();
+    });
+    fbWrite=()=>{
+      const all={};
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if(k.startsWith("pj_W")) all[k]=localStorage.getItem(k);
+      }
+      set(r,all).catch(()=>{});
+    };
+    setFbStatus("live");
+  }catch{ setFbStatus("error"); }
+}
+
+if(savedFbCfg.apiKey) initFb(savedFbCfg);
+
+// ══ BOOT ══════════════════════════════════════════════════════════════════════
+boot();
+</script>
+</body>
+</html>
